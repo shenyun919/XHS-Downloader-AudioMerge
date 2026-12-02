@@ -23,6 +23,7 @@ build_exe_options = {
     "include_files": [
         ("static", "static"),
         ("locale", "locale"),
+        ("tools", "tools"),
         include_distribution_metadata("opentelemetry-api"),
     ],
     "include_msvcr": True,

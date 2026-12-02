@@ -1,3 +1,8 @@
+# Modified by shenyun919 (2026-12-02): automatic audio track merging.
+# Original work: XHS-Downloader by JoeanAmier (GPL-3.0).
+import asyncio
+import shutil
+import sys
 from asyncio import Semaphore, gather
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
@@ -13,6 +18,7 @@ from ..module import (
     FILE_SIGNATURES,
     FILE_SIGNATURES_LENGTH,
     MAX_WORKERS,
+    WARNING,
     logging,
     # sleep_time,
 )
@@ -88,6 +94,7 @@ class Download:
         cover: str | None = None,
         progress: Callable[[dict], None] | None = None,
         task_id: str | None = None,
+        audio: str | None = None,
     ) -> list[Any]:
         download_type = self.get_download_type(type_)
         if download_type == _("视频"):
@@ -116,6 +123,12 @@ class Download:
             for url, name, format_ in tasks
         ]
         tasks = await gather(*tasks)
+        if download_type == _("视频") and audio and tasks and all(tasks):
+            await self.__merge_audio(
+                path,
+                filename,
+                audio,
+            )
         return tasks
 
     def generate_path(self, nickname: str, filename: str):
@@ -387,3 +400,139 @@ class Download:
                 ERROR,
             )
         return path.joinpath(f"{name}.{default_suffix}")
+
+    @staticmethod
+    def __ffmpeg_path() -> str | None:
+        base = (
+            Path(sys.executable).parent
+            if getattr(sys, "frozen", False)
+            else Path(__file__).resolve().parents[2]
+        )
+        for candidate in (
+            base.joinpath("tools", "ffmpeg.exe"),
+            base.joinpath("ffmpeg.exe"),
+        ):
+            if candidate.is_file():
+                return str(candidate)
+        return shutil.which("ffmpeg")
+
+    @staticmethod
+    def __has_audio(file: Path) -> bool:
+        try:
+            size = file.stat().st_size
+            with file.open("rb") as f:
+                head = f.read(3 * 1024 * 1024)
+                if b"soun" in head:
+                    return True
+                if size > 3 * 1024 * 1024:
+                    f.seek(-2 * 1024 * 1024, 2)
+                    return b"soun" in f.read()
+                return False
+        except Exception:
+            return True
+
+    async def __download_audio(self, url: str, temp: Path) -> bool:
+        try:
+            async with self.client.stream(
+                "GET",
+                url,
+                headers=self.headers.copy(),
+            ) as response:
+                response.raise_for_status()
+                async with open(temp, "wb") as f:
+                    async for chunk in response.aiter_content(self.chunk):
+                        await f.write(chunk)
+            return temp.is_file() and temp.stat().st_size > 0
+        except Exception as error:
+            logging(
+                self.print,
+                _("音频下载失败：{0}").format(repr(error)),
+                ERROR,
+            )
+            return False
+
+    async def __run_ffmpeg(self, video: Path, audio: Path, output: Path) -> int:
+        ffmpeg = self.__ffmpeg_path()
+        if not ffmpeg:
+            logging(
+                self.print,
+                _("未找到 ffmpeg，跳过音轨合并"),
+                WARNING,
+            )
+            return -1
+        process = await asyncio.create_subprocess_exec(
+            ffmpeg,
+            "-y",
+            "-loglevel",
+            "error",
+            "-i",
+            str(video),
+            "-i",
+            str(audio),
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(output),
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr = await process.communicate()
+        if process.returncode:
+            logging(
+                self.print,
+                _("音轨合并失败：{0}").format(
+                    stderr.decode("utf-8", "replace")[:200]
+                ),
+                ERROR,
+            )
+        return process.returncode
+
+    async def __merge_audio(
+        self,
+        path: Path,
+        filename: str,
+        audio_url: str,
+    ) -> bool:
+        video = next(
+            (
+                path.joinpath(f"{filename}.{suffix}")
+                for suffix in ("mp4", "mov")
+                if path.joinpath(f"{filename}.{suffix}").is_file()
+            ),
+            None,
+        )
+        if video is None:
+            return False
+        if self.__has_audio(video):
+            return True
+        temp_audio = self.temp.joinpath(f"{filename}.{video.stem}.audio.m4a")
+        output = path.joinpath(f"{filename}.{video.stem}.merge.mp4")
+        try:
+            if not await self.__download_audio(audio_url, temp_audio):
+                return False
+            if await self.__run_ffmpeg(video, temp_audio, output) or not output.is_file():
+                return False
+            if not self.__has_audio(output):
+                logging(
+                    self.print,
+                    _("音轨合并失败：输出文件无音频轨道"),
+                    ERROR,
+                )
+                return False
+            video.unlink()
+            output.rename(video)
+            logging(self.print, _("文件 {0} 音轨合并完成").format(video.name))
+            return True
+        except Exception as error:
+            logging(
+                self.print,
+                _("音轨合并异常：{0}").format(repr(error)),
+                ERROR,
+            )
+            return False
+        finally:
+            if temp_audio.exists():
+                self.manager.delete(temp_audio)
+            if output.exists() and video.exists():
+                self.manager.delete(output)

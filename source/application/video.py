@@ -1,3 +1,7 @@
+# Modified by shenyun919 (2026-12-02): automatic audio track merging.
+# Original work: XHS-Downloader by JoeanAmier (GPL-3.0).
+import json
+
 from source.expansion import Namespace
 from .request import Html
 
@@ -10,6 +14,7 @@ class Video:
         "consumer",
         "originVideoKey",
     )
+    AUDIO_LINK = "video.mediaV2"
 
     @classmethod
     def deal_video_link(
@@ -54,3 +59,28 @@ class Video:
             item = data.safe_extract(f"video.media.stream.{key}", [])
             items.extend(item)
         return items
+
+    @classmethod
+    def deal_audio_link(cls, data: Namespace) -> str | None:
+        """从 video.mediaV2 中提取分离音频流的下载地址。"""
+        raw = data.safe_extract(cls.AUDIO_LINK)
+        if raw is not None and not isinstance(raw, str):
+            raw = getattr(raw, "_value", raw)
+        if not isinstance(raw, str) or not raw:
+            return None
+        try:
+            info = json.loads(raw)
+        except Exception:
+            return None
+        items = (info.get("audio_stream") or {}).get("AAC")
+        if not isinstance(items, list):
+            return None
+        items = [
+            i
+            for i in items
+            if isinstance(i, dict) and (i.get("master_url") or i.get("masterUrl"))
+        ]
+        if not items:
+            return None
+        item = max(items, key=lambda x: x.get("size") or 0)
+        return item.get("master_url") or item.get("masterUrl")

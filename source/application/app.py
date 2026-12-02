@@ -1,3 +1,5 @@
+# Modified by shenyun919 (2026-12-02): automatic audio track merging.
+# Original work: XHS-Downloader by JoeanAmier (GPL-3.0).
 from asyncio import (
     CancelledError,
     Event,
@@ -208,6 +210,7 @@ class XHS:
         self.html = Html(self.manager)
         self.image = Image()
         self.video = Video()
+        self.audio_cache: dict[str, str] = {}
         self.explore = Explore()
         self.convert = Converter()
         self.downloader = Download(self.manager)
@@ -242,6 +245,8 @@ class XHS:
             data,
             self.manager.video_preference,
         )
+        if audio := self.video.deal_audio_link(data):
+            self.audio_cache[container["作品ID"]] = audio
         container["动图地址"] = [
             None,
         ]
@@ -264,6 +269,7 @@ class XHS:
         path = self.downloader.generate_path(nickname, filename)
         if (u := container["下载地址"]) and download:
             i = container["作品ID"]
+            audio = self.audio_cache.pop(i, None)
             result = await self.downloader.run(
                 u,
                 container["动图地址"],
@@ -275,6 +281,7 @@ class XHS:
                 container["封面地址"],
                 progress=progress_callback,
                 task_id=task_id,
+                audio=audio,
             )
             if not result:
                 count.skip += 1
