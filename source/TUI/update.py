@@ -1,3 +1,5 @@
+from re import findall
+
 from textual import work
 from textual.app import ComposeResult
 from textual.containers import Grid
@@ -37,8 +39,12 @@ class Update(ModalScreen):
                 False,
                 timeout=5,
             )
-            version = url.split("/")[-1]
-            target_major, target_minor = version.removeprefix("v").split(".")[:2]
+            version = url.rstrip("/").split("/")[-1]
+            # Modified by shenyun919: 用正则提取版本号，兼容 v2.9beta 这类标签
+            numbers = findall(r"\d+", version)
+            if len(numbers) < 2:
+                raise ValueError
+            target_major, target_minor = numbers[0], numbers[1]
             match compare_versions(
                 f"{XHS.VERSION_MAJOR}.{XHS.VERSION_MINOR}", version, XHS.VERSION_BETA
             ):

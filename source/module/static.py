@@ -18,7 +18,8 @@ PROJECT = f"XHS-Downloader V{VERSION_MAJOR}.{VERSION_MINOR} {
 
 REPOSITORY = "https://github.com/JoeanAmier/XHS-Downloader"
 LICENCE = "GNU General Public License v3.0"
-RELEASES = "https://github.com/JoeanAmier/XHS-Downloader/releases/latest"
+# Modified by shenyun919: 更新检查指向本修改版仓库（releases/latest 会跟随最新版本）
+RELEASES = "https://github.com/shenyun919/XHS-Downloader-AudioMerge/releases/latest"
 # Modified by shenyun919: 版本号 V2.9 Beta 为本修改版标识，基于原作 V2.8 源码，GPL-3.0。
 
 USERSCRIPT = "https://raw.githubusercontent.com/JoeanAmier/XHS-Downloader/master/static/XHS-Downloader.js"

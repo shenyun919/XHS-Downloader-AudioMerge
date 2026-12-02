@@ -1,6 +1,7 @@
 from asyncio import sleep
 from math import log
 from random import lognormvariate
+from re import findall
 from typing import Callable
 
 from rich import print
@@ -62,14 +63,26 @@ def compare_versions(
     target_version: str,
     is_development: bool,
 ) -> int:
-    """比较两个主版本号，返回正式版更新状态码。"""
+    """比较两个主版本号，返回正式版更新状态码。
 
-    current = tuple(map(int, current_version.removeprefix("v").split(".")[:2]))
-    target = tuple(map(int, target_version.removeprefix("v").split(".")[:2]))
+    Modified by shenyun919: 使用正则提取数字，兼容 v2.9beta 这类带后缀的标签。
+    """
+
+    def _parse(version: str) -> tuple[int, int]:
+        numbers = findall(r"\d+", version or "")
+        major = int(numbers[0]) if numbers else 0
+        minor = int(numbers[1]) if len(numbers) > 1 else 0
+        return major, minor
+
+    current = _parse(current_version)
+    target = _parse(target_version)
     if target > current:
         return 4
     if target == current:
-        return 3 if is_development else 1
+        # 目标标签本身是 beta 时，说明最新版就是开发版，不应提示"可更新至正式版"
+        if is_development and "beta" not in (target_version or "").lower():
+            return 3
+        return 2 if is_development else 1
     return 2 if is_development else 1
 
 
