@@ -1,4 +1,11 @@
-﻿**shenyun919 修改版（V2.9 Beta）更新内容：**
+﻿**shenyun919 修改版（V2.9 Beta）**
+
+**下载说明（shenyun919）**
+
+- Windows 开箱即用（已内置 ffmpeg）：XHS-Downloader-AudioMerge_v2.9beta-win64.zip
+- 官方 CI 构建（不含 ffmpeg，需自行放入 tools 目录）：Windows_X64 / Windows_ARM64 / macOS_X64 / macOS_ARM64
+
+**更新内容：**
 
 1. 自动合并分离音频流：修复小红书音视频分离存储作品下载后无声的问题
 2. 从 video.mediaV2.audio_stream.AAC 提取音频地址，下载后用 ffmpeg 无损合并
