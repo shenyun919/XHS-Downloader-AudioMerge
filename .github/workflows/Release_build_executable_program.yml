@@ -88,23 +88,23 @@ jobs:
       - name: 创建签名版本压缩包
         if: matrix.sign && env.SIGNPATH_AVAILABLE == 'true'
         run: |
-          uv run python -c "import shutil; shutil.make_archive('XHS-Downloader_V${{ github.event.release.tag_name }}_${{ matrix.artifact }}', 'zip', 'signed')"
+          uv run python -c "import shutil; shutil.make_archive('XHS-Downloader_${{ github.event.release.tag_name }}_${{ matrix.artifact }}', 'zip', 'signed')"
 
       - name: 创建未签名 Windows 压缩包
         if: matrix.sign && env.SIGNPATH_AVAILABLE != 'true'
         run: |
-          uv run python -c "import shutil; shutil.make_archive('XHS-Downloader_V${{ github.event.release.tag_name }}_${{ matrix.artifact }}', 'zip', 'dist/XHS-Downloader')"
+          uv run python -c "import shutil; shutil.make_archive('XHS-Downloader_${{ github.event.release.tag_name }}_${{ matrix.artifact }}', 'zip', 'dist/XHS-Downloader')"
 
       - name: 创建 macOS 压缩包
         if: ${{ !matrix.sign }}
         run: |
-          uv run python -c "import shutil; shutil.make_archive('XHS-Downloader_V${{ github.event.release.tag_name }}_${{ matrix.artifact }}', 'zip', 'dist/XHS-Downloader')"
+          uv run python -c "import shutil; shutil.make_archive('XHS-Downloader_${{ github.event.release.tag_name }}_${{ matrix.artifact }}', 'zip', 'dist/XHS-Downloader')"
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
-          path: ./XHS-Downloader_V${{ github.event.release.tag_name }}_${{ matrix.artifact }}.zip
+          path: ./XHS-Downloader_${{ github.event.release.tag_name }}_${{ matrix.artifact }}.zip
           overwrite: true
           if-no-files-found: error
 
@@ -127,7 +127,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: ./release-assets/*.zip
-          name: XHS-Downloader V${{ github.event.release.tag_name }}
+          name: ${{ github.event.release.name || github.event.release.tag_name }}
           body_path: ./static/Release_Notes.md
           draft: ${{ github.event.release.draft }}
           prerelease: ${{ github.event.release.prerelease }}
