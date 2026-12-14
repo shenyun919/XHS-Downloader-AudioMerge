@@ -1,11 +1,12 @@
-﻿**shenyun919 修改版（V2.9 Beta）**
+﻿**shenyun919 修改版（V3.0）更新内容：**
 
-**下载说明（shenyun919）**
+1. 修复 V2.9 Beta 发行包无法运行的严重问题（打包时误排除 .pyc 模块，导致报错 No module named 're' ）
+2. 重打包后的发行包包含全部 1500+ 个编译模块，经解压实测可正常运行
+3. 版本号升级为 V3.0（Stable）
 
-- Windows 开箱即用（已内置 ffmpeg）：XHS-Downloader-AudioMerge_v2.9beta-win64.zip
-- 官方 CI 构建（不含 ffmpeg，需自行放入 tools 目录）：Windows_X64 / Windows_ARM64 / macOS_X64 / macOS_ARM64
+---
 
-**更新内容：**
+**V2.9 Beta 更新内容（该版 Windows 开箱即用包有缺陷，已被 V3.0 取代）：**
 
 1. 自动合并分离音频流：修复小红书音视频分离存储作品下载后无声的问题
 2. 从 video.mediaV2.audio_stream.AAC 提取音频地址，下载后用 ffmpeg 无损合并
